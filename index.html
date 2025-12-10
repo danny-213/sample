@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NAB VN FY26 Scorecard - Detailed View</title>
+    <style>
+        /* -----------------------------------------------------------
+           DESIGN SYSTEM & CSS VARIABLES (Dark Mode & Glass)
+           ----------------------------------------------------------- */
+        :root {
+            /* Backgrounds & Glass */
+            --bg-dark-gradient: linear-gradient(135deg, #1A1A1A 0%, #2D2D2D 100%);
+            --glass-bg: rgba(40, 40, 40, 0.7);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.12);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            --hover-bg: rgba(255, 255, 255, 0.05);
+
+            /* Colors */
+            --nab-red: #E0001B;
+            --text-primary: #FFFFFF;
+            --text-secondary: #A0A0A0;
+
+            /* Status Colors (Glowing versions) */
+            --status-green: #4CAF50;
+            --status-amber: #FFA726;
+            --status-red: #E0001B;
+
+            /* Category Colors */
+            --cat-financial: #4fc3f7;
+            --cat-customer: #ba68c8;
+            --cat-colleague: #ffb74d;
+            --cat-risk: #e57373;
+
+            /* Dimensions & Styling */
+            --header-height: 80px;
+            --control-height: 60px;
+            --border-radius: 16px;
+        }
+
+        /* -----------------------------------------------------------
+           RESET & CORE STYLES
+           ----------------------------------------------------------- */
+        body {
+            font-family: 'Helvetica Neue', Roboto, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: var(--bg-dark-gradient);
+            color: var(--text-primary);
+            min-width: 1366px;
+            overflow-x: hidden;
+        }
+
+        /* Utility: Glass Effect Class */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            border-radius: var(--border-radius);
+        }
+
+        /* -----------------------------------------------------------
+           HEADER SECTION
+           ----------------------------------------------------------- */
+        header {
+            height: var(--header-height);
+            background: rgba(20, 20, 20, 0.85);
+            backdrop-filter: blur(15px);
+            border-bottom: var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+        }
+
+        .nab-logo {
+            background-color: var(--nab-red);
+            color: var(--text-primary);
+            font-weight: 900;
+            height: 40px;
+            width: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 16px;
+            font-size: 11px;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(224, 0, 27, 0.5);
+            cursor: pointer;
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        /* Back Button (Hidden by default) */
+        .back-btn {
+            display: none;
+            /* Toggled via JS */
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 20px;
+            transition: color 0.2s;
+        }
+
+        .back-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .back-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+
+        /* -----------------------------------------------------------
+           VIEW CONTAINERS (Switching Logic)
+           ----------------------------------------------------------- */
+        #mainView {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        #detailView {
+            display: none;
+            animation: slideUp 0.5s;
+            padding: 24px;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* -----------------------------------------------------------
+           MAIN DASHBOARD STYLES (Existing)
+           ----------------------------------------------------------- */
+        .control-panel {
+            height: var(--control-height);
+            background: rgba(30, 30, 30, 0.6);
+            backdrop-filter: blur(10px);
+            border-bottom: var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+        }
+
+        .domain-slicer select {
+            width: 300px;
+            height: 40px;
+            padding: 8px 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border: var(--glass-border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .domain-slicer select option {
+            background: #333;
+        }
+
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 24px;
+            padding: 24px;
+            height: calc(100vh - var(--header-height) - var(--control-height));
+        }
+
+        /* Score Card */
+        .score-card {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .donut-container {
+            position: relative;
+            width: 260px;
+            height: 260px;
+            margin-bottom: 30px;
+        }
+
+        .donut-chart {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .donut-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.05);
+            stroke-width: 35;
+        }
+
+        .donut-segment {
+            fill: none;
+            stroke-width: 35;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 8px currentColor);
+        }
+
+        .donut-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .donut-value {
+            font-size: 52px;
+            font-weight: 700;
+            display: block;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+
+        .score-metrics {
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 20px;
+        }
+
+        .metric-box label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .metric-box span {
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        /* KPI Table */
+        .table-container {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .table-scroll {
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+
+        thead th {
+            height: 48px;
+            background: rgba(20, 20, 20, 0.8);
+            backdrop-filter: blur(10px);
+            color: var(--text-secondary);
+            font-size: 13px;
+            text-transform: uppercase;
+            font-weight: 600;
+            text-align: left;
+            padding: 0 16px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-bottom: var(--glass-border);
+        }
+
+        tbody tr {
+            height: 50px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: background 0.2s;
+        }
+
+        tbody tr:hover {
+            background-color: var(--hover-bg);
+        }
+
+        td {
+            padding: 12px 16px;
+            font-size: 14px;
+            vertical-align: middle;
+        }
+
+        .col-category {
+            font-weight: 600;
+            font-size: 15px;
+            background: rgba(40, 40, 40, 0.4);
+        }
+
+        .category-stripe {
+            display: inline-block;
+            width: 4px;
+            height: 24px;
+            margin-right: 12px;
+            vertical-align: middle;
+            border-radius: 2px;
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        .col-value {
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .chart-cell svg {
+            display: block;
+            overflow: visible;
+        }
+
+        .status-dot {
+            height: 14px;
+            width: 14px;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        .dot-green {
+            background-color: var(--status-green);
+            color: var(--status-green);
+        }
+
+        .action-btn {
+            width: 32px;
+            height: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            color: var(--text-primary);
+        }
+
+        .action-btn:hover {
+            background-color: var(--nab-red);
+            border-color: var(--nab-red);
+            box-shadow: 0 0 15px var(--nab-red);
+        }
+
+        .text-green {
+            color: var(--status-green);
+        }
+
+        .text-red {
+            color: var(--status-red);
+        }
+
+        /* -----------------------------------------------------------
+           DETAILED PAGE STYLES
+           ----------------------------------------------------------- */
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            grid-template-rows: auto 1fr;
+            gap: 24px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* 1. Header Card */
+        .kpi-header-card {
+            grid-column: 1 / -1;
+            padding: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .kpi-title-block h2 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .kpi-title-block span {
+            font-size: 14px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .owner-chip {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 10px;
+            border-radius: 12px;
+            color: var(--text-primary);
+        }
+
+        .kpi-stat-block {
+            display: flex;
+            gap: 40px;
+            text-align: right;
+        }
+
+        .stat-item label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .stat-item .value {
+            font-size: 28px;
+            font-weight: 700;
+            display: block;
+        }
+
+        .stat-item .delta {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* 2. Main Chart Section */
+        .main-chart-section {
+            padding: 24px;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .chart-header h3 {
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .chart-legend {
+            display: flex;
+            gap: 16px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+        }
+
+        .bar-chart-container {
+            flex-grow: 1;
+            position: relative;
+            padding-top: 20px;
+        }
+
+        .bar-chart-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        /* Bar Chart Styles */
+        .chart-grid-line {
+            stroke: rgba(255, 255, 255, 0.1);
+            stroke-width: 1;
+            stroke-dasharray: 4;
+        }
+
+        .chart-bar-bg {
+            fill: rgba(255, 255, 255, 0.05);
+        }
+
+        .chart-bar-fill {
+            fill: var(--cat-financial);
+            filter: drop-shadow(0 0 8px var(--cat-financial));
+            transition: height 0.5s ease;
+        }
+
+        .chart-label {
+            fill: var(--text-secondary);
+            font-size: 12px;
+            text-anchor: middle;
+        }
+
+        /* 3. Side Panel (Breakdown) */
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .breakdown-card,
+        .insight-card {
+            padding: 24px;
+        }
+
+        .panel-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 8px;
+        }
+
+        /* Horizontal Breakdown Bars */
+        .breakdown-item {
+            margin-bottom: 16px;
+        }
+
+        .bd-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .bd-bar-bg {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .bd-bar-fill {
+            height: 100%;
+            background: var(--cat-financial);
+            border-radius: 4px;
+        }
+
+        .insight-text {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #ddd;
+        }
+
+        .insight-highlight {
+            color: var(--status-green);
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="header-left">
+            <div class="nab-logo" onclick="showMain()">NAB</div>
+
+            <div class="back-btn" id="backBtn" onclick="showMain()">
+                <svg viewBox="0 0 24 24">
+                    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
+                </svg>
+                Back to Dashboard
+            </div>
+
+            <div class="header-title" id="pageTitle">FY26 Scorecard <span
+                    style="color:var(--text-secondary); font-size: 16px;">Vietnam</span></div>
+        </div>
+        <div class="header-refresh" id="refreshTime"></div>
+    </header>
+
+    <div id="mainView">
+        <div class="control-panel">
+            <div class="domain-slicer">
+                <select aria-label="CIO Domain Slicer">
+                    <option value="all">All Domains (Vietnam)</option>
+                    <option value="personal">Personal Banking</option>
+                    <option value="business">Business & Private</option>
+                    <option value="tech">Technology</option>
+                </select>
+            </div>
+            <div class="period-indicator">Period: Oct 2025 - Sep 2026 (Draft)</div>
+        </div>
+
+        <main class="dashboard-container">
+            <aside class="score-card glass-panel">
+                <div class="donut-container">
+                    <svg class="donut-chart" viewBox="0 0 300 300">
+                        <circle class="donut-bg" cx="150" cy="150" r="120"></circle>
+                        <circle id="overallDonut" class="donut-segment" cx="150" cy="150" r="120"
+                            stroke="var(--status-green)"></circle>
+                    </svg>
+                    <div class="donut-text">
+                        <span class="donut-value">92.5%</span>
+                        <span class="donut-label">YTD Achievement</span>
+                    </div>
+                </div>
+                <div class="score-metrics">
+                    <div class="metric-box"><label>Weighted Score</label><span>92.5 / 100</span></div>
+                    <div class="metric-box"><label>Metrics On Track</label><span>9 of 11</span></div>
+                </div>
+            </aside>
+
+            <section class="table-container glass-panel">
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 25%">KPI Name</th>
+                                <th style="width: 12%">Trend / Var</th>
+                                <th style="width: 6%">Agg</th>
+                                <th style="width: 10%">Actual</th>
+                                <th style="width: 10%">Target</th>
+                                <th style="width: 8%">Delta</th>
+                                <th style="width: 6%">Status</th>
+                                <th style="width: 6%">Wght</th>
+                                <th style="width: 12%">Owner</th>
+                                <th style="width: 5%"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="kpiTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="detailView">
+        <div class="detail-grid">
+
+            <div class="kpi-header-card glass-panel">
+                <div class="kpi-title-block">
+                    <h2>Annual Operational Budget</h2>
+                    <span>
+                        <span class="owner-chip">Owner: Truc Pham</span>
+                        <span style="border-left: 1px solid #555; padding-left: 8px;">Source: SAP Finance</span>
+                        <span style="border-left: 1px solid #555; padding-left: 8px;">Updated: Today, 09:00 AM</span>
+                    </span>
+                </div>
+                <div class="kpi-stat-block">
+                    <div class="stat-item">
+                        <label>YTD Actual</label>
+                        <span class="value text-green">$134.2M</span>
+                    </div>
+                    <div class="stat-item">
+                        <label>YTD Target</label>
+                        <span class="value">$135.0M</span>
+                    </div>
+                    <div class="stat-item">
+                        <label>Variance</label>
+                        <span class="value text-green">-$0.8M</span>
+                        <span class="delta">0.6% Under Budget</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="main-chart-section glass-panel">
+                <div class="chart-header">
+                    <h3>Monthly Variance Analysis (AUD Millions)</h3>
+                    <div class="chart-legend">
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background: rgba(255,255,255,0.1)"></div>Target
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background: var(--cat-financial)"></div>Actual
+                        </div>
+                    </div>
+                </div>
+                <div class="bar-chart-container" id="detailChartContainer">
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <div class="breakdown-card glass-panel">
+                    <div class="panel-title">Breakdown by CIO Domain</div>
+
+                    <div class="breakdown-item">
+                        <div class="bd-label"><span>Technology</span><span>$60.2M</span></div>
+                        <div class="bd-bar-bg">
+                            <div class="bd-bar-fill" style="width: 45%;"></div>
+                        </div>
+                    </div>
+                    <div class="breakdown-item">
+                        <div class="bd-label"><span>Personal Banking</span><span>$45.1M</span></div>
+                        <div class="bd-bar-bg">
+                            <div class="bd-bar-fill" style="width: 33%;"></div>
+                        </div>
+                    </div>
+                    <div class="breakdown-item">
+                        <div class="bd-label"><span>Business & Private</span><span>$28.9M</span></div>
+                        <div class="bd-bar-bg">
+                            <div class="bd-bar-fill" style="width: 22%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="insight-card glass-panel">
+                    <div class="panel-title">Key Commentary</div>
+                    <p class="insight-text">
+                        Current tracking is <span class="insight-highlight">On Track</span> against the FY26 plan.
+                        <br><br>
+                        Minor positive variance driven by delayed hiring in Technology Foundations and optimized
+                        software licensing costs in Q1.
+                        <br><br>
+                        <strong>Forecast:</strong> Expected to align closely with budget in Q2 as strategic initiatives
+                        ramp up.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ---------------------------------------------------------
+        // DATA MODEL
+        // ---------------------------------------------------------
+        const kpiData = [
+            {
+                category: "Financial",
+                color: "var(--cat-financial)",
+                metrics: [
+                    // Added 'id' to easily identify the metric for clicking
+                    { id: "budget", name: "Annual Operational Budget", trend: [100, 100, 99, 100, 101, 100], targetNum: 100, chartType: "variance", agg: "YTD", actual: "On Budget", target: "On Budget", delta: "0", status: "green", weight: "12.5%", owner: "Truc Pham" },
+                    { id: "rate", name: "Overhead Daily Rate", trend: [95, 94, 93, 91, 90, 89], targetNum: 90, chartType: "variance", agg: "YTD", actual: "89 AUD", target: "90 AUD", delta: "-1 AUD", status: "green", weight: "12.5%", owner: "Truc Pham" }
+                ]
+            },
+            {
+                category: "Customer",
+                color: "var(--cat-customer)",
+                metrics: [
+                    { id: "flow", name: "Eng. Productivity (Flow Impact)", trend: [280, 290, 295, 305, 300, 310], chartType: "line", agg: "YTD", actual: "310", target: "300*", delta: "+10", status: "green", weight: "10%", owner: "Paul Cooke" },
+                    { id: "safe", name: "Safe Delivery (% No Impact)", trend: [99.5, 99.6, 99.7, 99.8, 99.8, 99.9], chartType: "line", agg: "YTD", actual: "99.9%", target: "99.8%", delta: "+0.1%", status: "green", weight: "10%", owner: "Uyen Nguyen" },
+                    { id: "patch", name: "Autopatching Adoption", trend: [89], targetNum: 100, chartType: "progress", agg: "YTD", actual: "89%", target: "90%", delta: "-1%", status: "amber", weight: "5%", owner: "Paul Cooke" },
+                    { id: "cx", name: "CX Initiatives Implemented", trend: [48], targetNum: 50, chartType: "progress", agg: "YTD", actual: "48", target: "50", delta: "-2", status: "amber", weight: "10%", owner: "Joe / Ivy" }
+                ]
+            },
+            {
+                category: "Colleague",
+                color: "var(--cat-colleague)",
+                metrics: [
+                    { id: "eng", name: "Engagement (Heartbeat)", trend: [80, 81, 82, 82, 83, 83], chartType: "line", agg: "Jul 25", actual: "83", target: "83", delta: "0", status: "green", weight: "10%", owner: "Sophie" },
+                    { id: "div", name: "Gender Diversity", trend: [29], targetNum: 100, chartType: "progress", agg: "YTD", actual: "29%", target: "30%", delta: "-1%", status: "amber", weight: "5%", owner: "Sophie" }
+                ]
+            },
+            {
+                category: "Risk",
+                color: "var(--cat-risk)",
+                metrics: [
+                    { id: "ctrl", name: "Controls Performance", trend: [94, 95, 95, 96, 96, 97], chartType: "line", agg: "YTD", actual: "97%", target: "95-97%", delta: "0", status: "green", weight: "10%", owner: "Duy Trung" },
+                    { id: "core", name: "Core Metrics", trend: [100, 100, 99, 100, 100, 100], chartType: "line", agg: "YTD", actual: "100%", target: "100%", delta: "0", status: "green", weight: "10%", owner: "Duy Trung" }
+                ]
+            }
+        ];
+
+        // ---------------------------------------------------------
+        // RENDER LOGIC
+        // ---------------------------------------------------------
+
+        // 1. Navigation Functions
+        function showDetail(kpiId) {
+            // Only allow navigation for the Budget KPI as requested
+            if (kpiId !== 'budget') {
+                alert("Detailed view is currently only implemented for 'Annual Operational Budget' as per instructions.");
+                return;
+            }
+
+            document.getElementById('mainView').style.display = 'none';
+            document.getElementById('detailView').style.display = 'block';
+            document.getElementById('backBtn').style.display = 'flex';
+            document.getElementById('pageTitle').style.display = 'none'; // Simplify header
+
+            // Render specific charts for detail view
+            renderDetailChart();
+            window.scrollTo(0, 0);
+        }
+
+        function showMain() {
+            document.getElementById('detailView').style.display = 'none';
+            document.getElementById('mainView').style.display = 'block';
+            document.getElementById('backBtn').style.display = 'none';
+            document.getElementById('pageTitle').style.display = 'block';
+        }
+
+        // 2. Main Table Render (Modified to include click handler)
+        function renderTable() {
+            const tbody = document.getElementById('kpiTableBody');
+
+            kpiData.forEach(cat => {
+                const catRow = document.createElement('tr');
+                catRow.innerHTML = `
+                    <td colspan="10" class="col-category" style="color: ${cat.color}">
+                        <span class="category-stripe" style="background-color: ${cat.color}; box-shadow: 0 0 8px ${cat.color};"></span>
+                        ${cat.category}
+                    </td>`;
+                tbody.appendChild(catRow);
+
+                cat.metrics.forEach(metric => {
+                    const row = document.createElement('tr');
+
+                    let deltaClass = "text-neutral";
+                    if (metric.delta.includes('-') && metric.status === 'red') deltaClass = "text-red";
+                    else if (metric.delta.includes('+') && metric.status === 'green') deltaClass = "text-green";
+
+                    // Chart rendering logic (same as before)
+                    let chartHtml = "";
+                    if (metric.chartType === "line") chartHtml = renderLineChart(metric.trend, metric.status);
+                    else if (metric.chartType === "variance") chartHtml = renderVarianceChart(metric.trend, metric.targetNum);
+                    else if (metric.chartType === "progress") chartHtml = renderProgressChart(metric.trend[0], metric.targetNum);
+
+                    row.innerHTML = `
+                        <td class="col-metric sub-metric">${metric.name}</td>
+                        <td class="chart-cell">${chartHtml}</td>
+                        <td style="color:var(--text-secondary)">${metric.agg}</td>
+                        <td class="col-value">${metric.actual}</td>
+                        <td>${metric.target}</td>
+                        <td class="${deltaClass}">${metric.delta}</td>
+                        <td><span class="status-dot dot-${metric.status}"></span></td>
+                        <td>${metric.weight}</td>
+                        <td>${metric.owner}</td>
+                        <td><button class="action-btn" onclick="showDetail('${metric.id}')">→</button></td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            });
+        }
+
+        // 3. Detailed Chart Render (Large Monthly Variance)
+        function renderDetailChart() {
+            const container = document.getElementById('detailChartContainer');
+            // Mock data for Monthly Budget vs Actuals
+            const months = ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'];
+            const targets = [10, 10, 10, 12, 12, 12, 11, 11, 11, 12, 12, 12];
+            const actuals = [9.8, 10.1, 9.9, 11.5, 12.0, 11.8, 11, 11.2, 10.9, 12, 12, 12]; // Simulated data
+
+            const maxVal = 15;
+            const height = 300;
+            const width = container.clientWidth || 800; // Fallback width
+            const margin = { top: 20, right: 0, bottom: 30, left: 40 };
+            const chartW = width - margin.left - margin.right;
+            const chartH = height - margin.top - margin.bottom;
+            const barWidth = (chartW / months.length) / 3;
+
+            let svgContent = '';
+
+            // Grid Lines (Y-Axis)
+            for (let i = 0; i <= 5; i++) {
+                const yVal = (maxVal / 5) * i;
+                const yPos = chartH - ((yVal / maxVal) * chartH);
+                svgContent += `<line x1="0" y1="${yPos}" x2="${chartW}" y2="${yPos}" class="chart-grid-line" />`;
+                svgContent += `<text x="-10" y="${yPos + 4}" fill="#666" font-size="10" text-anchor="end">${Math.round(yVal)}M</text>`;
+            }
+
+            // Bars
+            months.forEach((m, i) => {
+                const xPos = i * (chartW / months.length) + (chartW / months.length / 2);
+
+                // Target Bar (Background/Ghost)
+                const targetH = (targets[i] / maxVal) * chartH;
+                const targetY = chartH - targetH;
+                svgContent += `<rect x="${xPos - barWidth}" y="${targetY}" width="${barWidth * 2}" height="${targetH}" class="chart-bar-bg" rx="2" />`;
+
+                // Actual Bar (Foreground)
+                const actualH = (actuals[i] / maxVal) * chartH;
+                const actualY = chartH - actualH;
+                // Color logic: if Actual > Target (for cost) make it red? Assuming standard budget here (below is good)
+                // Let's keep it blue/financial color for actuals
+                svgContent += `<rect x="${xPos - barWidth / 2}" y="${actualY}" width="${barWidth}" height="${actualH}" class="chart-bar-fill" rx="2" />`;
+
+                // X Axis Labels
+                svgContent += `<text x="${xPos}" y="${chartH + 20}" class="chart-label">${m}</text>`;
+            });
+
+            container.innerHTML = `
+                <svg class="bar-chart-svg" viewBox="-${margin.left} 0 ${width} ${height}">
+                    <g transform="translate(${margin.left}, ${margin.top})">
+                        ${svgContent}
+                    </g>
+                </svg>
+            `;
+        }
+
+
+        // 4. Helper Charts (Small) - Same as previous code
+        function renderLineChart(dataPoints, status) {
+            const color = `var(--status-${status})`;
+            const width = 100; height = 30;
+            const min = Math.min(...dataPoints) * 0.99; const max = Math.max(...dataPoints) * 1.01; const range = max - min || 1;
+            let points = "";
+            dataPoints.forEach((point, index) => {
+                const x = (index / (dataPoints.length - 1)) * width;
+                const y = height - ((point - min) / range * height);
+                points += `${x},${y} `;
+            });
+            const lastY = height - ((dataPoints[dataPoints.length - 1] - min) / range * height);
+            return `<svg viewBox="0 -5 100 40" width="100px" height="30px"><polyline fill="none" stroke="${color}" stroke-width="2" points="${points}" style="filter:drop-shadow(0 0 6px ${color})" /><circle cx="${width}" cy="${lastY}" r="3" fill="${color}" style="filter:drop-shadow(0 0 8px ${color})" /></svg>`;
+        }
+
+        function renderVarianceChart(dataPoints, target) {
+            const width = 100; height = 30;
+            const barWidth = (width / dataPoints.length) - 2;
+            const maxDev = Math.max(...dataPoints.map(d => Math.abs(d - target))); const scale = maxDev === 0 ? 1 : (height / 2) / maxDev; const centerY = height / 2;
+            let bars = "";
+            dataPoints.forEach((val, i) => {
+                const diff = target - val;
+                const barHeight = Math.abs(diff) * scale;
+                const color = diff >= 0 ? `var(--status-green)` : `var(--status-red)`;
+                const y = diff >= 0 ? centerY - barHeight : centerY;
+                bars += `<rect x="${i * (barWidth + 2)}" y="${y}" width="${barWidth}" height="${Math.max(barHeight, 2)}" fill="${color}" rx="1" style="filter:drop-shadow(0 0 5px ${color})"/>`;
+            });
+            return `<svg viewBox="0 0 100 30" width="100px" height="30px"><line x1="0" y1="15" x2="100" y2="15" stroke="rgba(255,255,255,0.2)" stroke-width="1" />${bars}</svg>`;
+        }
+
+        function renderProgressChart(current, total) {
+            const pct = Math.min((current / total) * 100, 100);
+            let color = `var(--status-green)`; if (pct < 90) color = `var(--status-amber)`; if (pct < 70) color = `var(--status-red)`;
+            return `<svg viewBox="0 0 100 30" width="100px" height="30px"><rect x="0" y="9" width="100" height="10" rx="5" fill="rgba(255,255,255,0.1)" /><rect x="0" y="9" width="${pct}" height="10" rx="5" fill="${color}" style="filter:drop-shadow(0 0 6px ${color})"/><text x="50" y="20" font-size="9" fill="#fff" text-anchor="middle" font-family="Arial" dy="2.5" style="text-shadow: 0 0 4px #000;">${current}/${total}</text></svg>`;
+        }
+
+        function updateTime() {
+            const now = new Date();
+            const options = { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' };
+            document.getElementById('refreshTime').innerHTML = `<span style="color:var(--text-secondary)">Updated:</span> ${now.toLocaleDateString('en-GB', options)}`;
+        }
+
+        function renderDonut(percentage) {
+            const circle = document.getElementById('overallDonut');
+            const circumference = 2 * Math.PI * 120;
+            circle.style.strokeDasharray = `${circumference} ${circumference}`;
+            circle.getBoundingClientRect();
+            circle.style.strokeDashoffset = circumference - (percentage / 100) * circumference;
+        }
+
+        // Init
+        window.addEventListener('DOMContentLoaded', () => {
+            updateTime();
+            renderTable();
+            setTimeout(() => { renderDonut(92.5); }, 300);
+        });
+
+    </script>
+</body>
+
+</html>
